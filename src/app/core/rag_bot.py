@@ -55,7 +55,7 @@ class RAGBot:
             | StrOutputParser()
         )
 
-    def ask(self, question: str) -> str:
+    async def ask(self, question: str) -> str:
         """Отвечает на вопрос пользователя по базе знаний."""
         question = (question or "").strip()
         if not question:
@@ -64,4 +64,4 @@ class RAGBot:
         if self.collection.count() == 0:
             return "Я пока ничего не знаю. База знаний пуста."
 
-        return self.chain.invoke(question)
+        return await self.chain.ainvoke(question)
