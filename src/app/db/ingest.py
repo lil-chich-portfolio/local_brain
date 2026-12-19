@@ -84,6 +84,37 @@ def _batched(items: list, size: int) -> Iterable[list]:
         yield items[i : i + size]
 
 
+def _embed_and_add_chunks(chunks: list, collection, embedding_model) -> int:
+    """Векторизует чанки батчами и добавляет их в коллекцию ChromaDB."""
+    added = 0
+    for batch in tqdm(list(_batched(chunks, BATCH_SIZE)), desc="Батчи эмбеддингов"):
+        texts = [c.page_content for c in batch]
+        metadatas = []
+        ids = []
+
+        for idx, chunk in enumerate(batch):
+            meta = chunk.metadata or {}
+            metadatas.append(
+                {
+                    "source": str(meta.get("source", "unknown")),
+                    "page": int(meta.get("page", 0)) + 1,
+                    "chunk_index": int(meta.get("chunk_index", idx)),
+                }
+            )
+            ids.append(uuid.uuid4().hex)
+
+        embeddings = embedding_model.embed_documents(texts)
+
+        collection.add(
+            ids=ids,
+            embeddings=embeddings,
+            documents=texts,
+            metadatas=metadatas,
+        )
+        added += len(batch)
+    return added
+
+
 def ingest_knowledge_base(
     source_dir: Path | None = None,
     reset: bool = False,
@@ -112,33 +143,8 @@ def ingest_knowledge_base(
     embedding_model = get_embedding_model()
 
     print("4/4 Векторизация и добавление в ChromaDB ...")
-    added = 0
-    for batch in tqdm(list(_batched(chunks, BATCH_SIZE)), desc="Батчи эмбеддингов"):
-        texts = [c.page_content for c in batch]
-        metadatas = []
-        ids = []
-
-        for idx, chunk in enumerate(batch):
-            meta = chunk.metadata or {}
-            metadatas.append(
-                {
-                    "source": str(meta.get("source", "unknown")),
-                    "page": int(meta.get("page", 0)) + 1,
-                    "chunk_index": int(meta.get("chunk_index", idx)),
-                }
-            )
-            ids.append(uuid.uuid4().hex)
-
-        embeddings = embedding_model.embed_documents(texts)
-
-        collection.add(
-            ids=ids,
-            embeddings=embeddings,
-            documents=texts,
-            metadatas=metadatas,
-        )
-        added += len(batch)
-
+    added = _embed_and_add_chunks(chunks, collection, embedding_model)
     total = collection.count()
     print(f"Готово. Добавлено чанков: {added}. Всего в коллекции: {total}")
+
     return added
