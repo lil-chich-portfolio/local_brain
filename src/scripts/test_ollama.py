@@ -1,48 +1,54 @@
 import sys
 import httpx
 
-# Адрес API Ollama по умолчанию
-OLLAMA_URL = "http://localhost:11434/api/generate"
+from app.config import MODEL_NAME, OLLAMA_URL
 
-# Модель, которую вы загрузили (замените на "mistral:7b", если выбрали её)
-MODEL_NAME = "llama3.1:8b"
 
-# Текст запроса к модели
+GENERATE_ENDPOINT = f"{OLLAMA_URL}/api/generate"
 PROMPT = "Привет! Кратко расскажи, что ты умеешь?"
 
-def main():
-    # Формируем тело запроса согласно документации Ollama API[reference:2]
+
+def main() -> None:
     payload = {
         "model": MODEL_NAME,
         "prompt": PROMPT,
-        "stream": False,  # Обязательный параметр: получаем полный ответ сразу[reference:3]
+        "stream": False,
     }
 
     try:
-        # Отправляем POST-запрос к локальному API Ollama[reference:4]
-        response = requests.post(OLLAMA_URL, json=payload, timeout=120)
-        # Проверяем, что HTTP-статус ответа успешный (200 OK)[reference:5]
-        response.raise_for_status()
+        with httpx.Client(timeout=120.0, trust_env=False) as client:
+            response = client.post(GENERATE_ENDPOINT, json=payload)
+            response.raise_for_status()
 
-        # Извлекаем и выводим текстовый ответ модели[reference:6]
-        result = response.json()
-        print(result["response"])
+            data = response.json()
+            print(data["response"])
 
-    except requests.exceptions.ConnectionError:
-        # Обработка ошибки, если Ollama не запущен[reference:7]
-        print("Ошибка: Не удалось подключиться к Ollama.", file=sys.stderr)
-        print("Убедитесь, что сервер Ollama запущен (выполните 'ollama serve' в другом терминале).", file=sys.stderr)
+    except httpx.ConnectError:
+        print(
+            f"Ошибка: не удалось подключиться к Ollama по адресу {OLLAMA_URL}.\n"
+            "Убедитесь, что сервер запущен (выполните 'ollama serve').",
+            file=sys.stderr,
+        )
         sys.exit(1)
-    except requests.exceptions.Timeout:
-        print("Ошибка: Превышено время ожидания ответа от Ollama.", file=sys.stderr)
+    except httpx.TimeoutException:
+        print("Ошибка: превышено время ожидания ответа от Ollama.", file=sys.stderr)
         sys.exit(1)
-    except requests.exceptions.RequestException as e:
-        print(f"Произошла ошибка при запросе к Ollama: {e}", file=sys.stderr)
+    except httpx.HTTPStatusError as exc:
+        print(
+            f"Ошибка HTTP {exc.response.status_code}: {exc.response.text}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    except httpx.RequestError as exc:
+        print(f"Ошибка при запросе к Ollama: {exc}", file=sys.stderr)
         sys.exit(1)
     except KeyError:
-        print("Ошибка: В ответе от Ollama отсутствует поле 'response'.", file=sys.stderr)
-        print(f"Полученный ответ: {response.text}", file=sys.stderr)
+        print(
+            f"Ошибка: в ответе отсутствует поле 'response': {response.text}",
+            file=sys.stderr,
+        )
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
