@@ -1,2 +1,66 @@
 services:
-  
+  ollama:
+    image: ollama/ollama:latest
+    container_name: localbrain-ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Одноразовый сервис: скачивает модели в Ollama и завершается
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        ollama pull ${MODEL_NAME:-llama3.1:8b} &&
+        ollama pull ${EMBED_MODEL:-bge-m3}
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: localbrain-app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      CHROMA_DIR: /app/src/data/chroma
+      KNOWLEDGE_BASE_DIR: /app/src/knowledge_base
+    volumes:
+      - chroma_data:/app/src/data
+      # - ./src/knowledge_base:/app/src/knowledge_base:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
+  chroma_data:
