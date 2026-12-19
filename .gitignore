@@ -1,0 +1,101 @@
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+
+# ----- Виртуальные окружения -----
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+
+# ----- uv -----
+.uv/
+uv-cache/
+
+
+# ----- Django -----
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+/media/
+/staticfiles/
+/static_collected/
+
+
+# ----- Переменные окружения и секреты -----
+.env
+*.pem
+*.key
+
+
+# ----- Тесты и покрытие -----
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+coverage.xml
+*.cover
+
+
+# ----- mypy / ruff / pre-commit -----
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.cache/
+
+
+# ----- Jupyter / IPython -----
+.ipynb_checkpoints/
+
+
+# ----- Docker -----
+docker-compose.override.yml
+pgdata/
+redis-data/
+qdrant_storage/
+chroma_data/
+
+
+# ----- IDE и редакторы -----
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+
+# ----- Прочее -----
+*.bak
+*.tmp
+*.orig
+
+
+# ----- ChromaDB -----
+chroma*
