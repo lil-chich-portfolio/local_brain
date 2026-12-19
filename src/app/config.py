@@ -15,3 +15,4 @@ KNOWLEDGE_BASE_DIR = Path(
     os.getenv("KNOWLEDGE_BASE_DIR", PROJECT_ROOT / "src" / "knowledge_base")
 )
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "localbrain_knowledge")
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
