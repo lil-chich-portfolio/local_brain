@@ -5,10 +5,14 @@ from pathlib import Path
 from typing import Iterable
 
 import chromadb
+import io
 from langchain_community.document_loaders import PyPDFLoader
+from langchain_core.documents import Document
 from langchain_ollama import OllamaEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from pypdf import PdfReader
 from tqdm import tqdm
+
 
 from app.config import (
     CHROMA_DIR,
@@ -148,3 +152,44 @@ def ingest_knowledge_base(
     print(f"Готово. Добавлено чанков: {added}. Всего в коллекции: {total}")
 
     return added
+
+
+def ingest_uploaded_file(filename: str, content: bytes) -> tuple[int, int]:
+    """
+    Читает загруженный файл, режет на чанки и добавляет в ChromaDB.
+    """
+    suffix = Path(filename).suffix.lower()
+
+    if suffix == ".pdf":
+        reader = PdfReader(io.BytesIO(content))
+        docs = []
+        for i, page in enumerate(reader.pages):
+            text = page.extract_text() or ""
+            if text.strip():
+                docs.append(
+                    Document(
+                        page_content=text,
+                        metadata={"source": filename, "page": i},
+                    )
+                )
+    elif suffix in {".txt", ".md"}:
+        text = content.decode("utf-8", errors="replace")
+        if not text.strip():
+            raise ValueError("Файл пуст.")
+        docs = [Document(page_content=text, metadata={"source": filename, "page": 0})]
+    else:
+        raise ValueError(
+            f"Неподдерживаемый формат '{suffix}'. Разрешены: .pdf, .txt, .md"
+        )
+
+    if not docs:
+        raise ValueError("В файле не найдено текста (возможно, это скан).")
+
+    chunks = split_documents(docs)
+    if not chunks:
+        raise ValueError("После разбиения не осталось текстовых чанков.")
+
+    collection = get_chroma_collection(reset=False)
+    embedding_model = get_embedding_model()
+    added = _embed_and_add_chunks(chunks, collection, embedding_model)
+    return added, collection.count()
