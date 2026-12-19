@@ -9,6 +9,8 @@ PROMPT = "Привет! Кратко расскажи, что ты умеешь?
 
 
 def main() -> None:
+    """Тестовый запрос к LLM"""
+
     payload = {
         "model": MODEL_NAME,
         "prompt": PROMPT,

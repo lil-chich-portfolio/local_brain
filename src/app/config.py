@@ -14,3 +14,4 @@ CHROMA_DIR = Path(os.getenv("CHROMA_DIR", PROJECT_ROOT / "src" / "data" / "chrom
 KNOWLEDGE_BASE_DIR = Path(
     os.getenv("KNOWLEDGE_BASE_DIR", PROJECT_ROOT / "src" / "knowledge_base")
 )
+COLLECTION_NAME = os.getenv("COLLECTION_NAME", "localbrain_knowledge")
